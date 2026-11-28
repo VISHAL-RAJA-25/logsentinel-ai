@@ -5,6 +5,7 @@
 When a service crashes, LogSentinel AI reads the logs, finds the failing code and the recent commits, ranks the probable root causes with evidence, proposes a patch, **tests the patch in an isolated Docker sandbox**, and opens a **draft pull request** for a human to review. It never merges anything.
 
 > Built as a portfolio project. It is a prototype evaluated on a demo app, and the limits are listed honestly below.
+![Draft pull request opened by the Git agent](docs/draft-pr.png)
 
 ## Results
 
@@ -20,6 +21,17 @@ Evaluated on **15 injected failure scenarios** in a FastAPI demo app (fresh run 
 | Time per investigation | about 5 to 9 s unthrottled, median 26 s on a rate-limited free LLM tier |
 
 The three flagged incidents cannot be fixed by editing code: a missing secret, an uninstalled package, and a payment gateway that is down. The system **refuses to fake a fix** and hands them to a human. The full per-incident table is in [`results/EVALUATION.md`](results/EVALUATION.md).
+
+**Manual audit.** I read every diagnosis and every validated patch. The automated LLM grader was stricter than the answer key on incident 004: its top diagnosis names the commit that enabled foreign-key enforcement and the non-existent user, and the patch adds the missing existence check, so I count the true top-1 figure as 14/15. Of the 12 validated patches, 11 are clean fixes and 1 (incident 009) is a workaround that moves receipts to `/tmp`, which a reviewer would turn into a configurable path.
+
+### What the system refused to approve
+For three incidents the AI proposed patches that make the sandbox pass without fixing anything. These were flagged for a human, not validated:
+
+| Incident | Proposed patch | Why it was refused |
+|---|---|---|
+| 003 missing secret | Read `PAYMENT_API_KEY` with `os.getenv` | The missing setting would no longer be detected |
+| 007 missing package | Replace `argon2` with plain SHA-256 | Silently downgrades password hashing |
+| 011 gateway down | Delete the gateway call | Payments would be recorded without being charged |
 
 ### A lesson from building it
 The first version of the sandbox only checked that the failing request stopped returning HTTP 500. It happily "validated" a patch that **deleted the payment-gateway call**, so every payment would be recorded without being charged. I added a review layer (rule-based checks for swallowed errors, removed external calls, no-op stubs and weakened configuration, plus an independent AI reviewer) and a rule that only fully reviewed patches can become pull requests.
