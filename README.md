@@ -1,5 +1,5 @@
 # LogSentinel AI
-
+![tests](https://github.com/VISHAL-RAJA-25/logsentinel-ai/actions/workflows/tests.yml/badge.svg)
 **An AI incident investigator for production failures: logs in, tested fix proposal out.**
 
 When a service crashes, LogSentinel AI reads the logs, finds the failing code and the recent commits, ranks the probable root causes with evidence, proposes a patch, **tests the patch in an isolated Docker sandbox**, and opens a **draft pull request** for a human to review. It never merges anything.
